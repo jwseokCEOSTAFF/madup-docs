@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>로그인</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}body{font:17px/1.6 "IBM Plex Sans KR",sans-serif;color:#111;background:#fff;word-break:keep-all}
+main{max-width:440px;margin:0 auto;padding:22vh 24px 40px}h1{font-size:34px;line-height:1.3;letter-spacing:-.02em;text-wrap:balance}p{margin-top:12px;color:#5c5c5c}
+.go{display:block;width:100%;margin-top:30px;padding:15px 20px;border:0;background:#111;color:#fff;font:700 17px/1.6 "IBM Plex Sans KR",sans-serif;cursor:pointer}.go:hover{background:#333}:focus-visible{outline:3px solid #111;outline-offset:3px}
+small{display:block;margin-top:18px;font-size:14px;color:#6a6a6a}small a,nav a{color:#111}header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:12px 28px}nav{display:flex;gap:20px;font-size:16px}
+.home{max-width:1040px;padding-top:12vh}.home h1{font-size:clamp(28px,4.4vw,44px)}ul{list-style:none;padding:0;margin-top:48px;border-top:3px solid #111}li{border-bottom:1px solid #cfcfcf}
+li a{display:grid;grid-template-columns:200px minmax(0,1fr) auto;gap:8px 32px;align-items:baseline;padding:30px 0;color:#111;text-decoration:none}li b{font-size:30px;letter-spacing:-.02em}li span{font-size:19px}li i{font-style:normal;font-size:16px;color:#5c5c5c;font-variant-numeric:tabular-nums}li a:hover{background:#f2f2f2;box-shadow:-20px 0 0 #f2f2f2,20px 0 0 #f2f2f2}
+.log{max-width:1120px;padding-top:56px}.t{overflow-x:auto;margin-top:28px}table{width:100%;border-collapse:collapse;font-size:16px}th{text-align:left;font-size:14px;color:#5c5c5c;border-bottom:2px solid #111;padding:0 18px 8px 0;white-space:nowrap}td{border-bottom:1px solid #ddd;padding:12px 18px 12px 0;white-space:nowrap}td:first-child{font-weight:700}.n{text-align:right;padding-right:0;font-variant-numeric:tabular-nums}
+@media(max-width:760px){li a{grid-template-columns:minmax(0,1fr);padding:22px 0}ul{margin-top:32px}}
+</style></head><body><main></main>
+<script>
+// 이 파일에는 문서도 키도 없다. 문서는 회사 구글 계정을 확인한 뒤 서버에서 받는다.
+(() => {   // 이 화면 위에 문서를 그대로 펼치므로 이름이 겹치지 않게 감싼다
+const API = 'https://zlfjucvjvjzwkhglcrkh.supabase.co', HERE = location.origin + location.pathname, GATE = API + '/functions/v1/report';
+const main = document.querySelector('main'), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const draw = (title, html, cls = '') => { document.title = title; main.className = cls; main.innerHTML = html; };
+const store = { get sid() { try { return localStorage.getItem('rs') || ''; } catch { return ''; } }, set sid(v) { v ? localStorage.setItem('rs', v) : localStorage.removeItem('rs'); } };
+async function call(a, more) {
+  let r; try { r = await fetch(GATE, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ a, sid: store.sid, ...more }) }); } catch { throw 0; }
+  if (r.status === 401) store.sid = ''; if (!r.ok) throw r.status; return r.json();
+}
+function login(title = '매드업 구성원만 볼 수 있습니다', text = '회사 구글 계정으로 로그인해 주세요.') {
+  draw('로그인', `<h1>${title}</h1><p>${text}</p><button class="go">회사 구글 계정으로 로그인</button><small>누가 언제 어떤 자료를 봤는지 기록하고, 관리자 한 명만 봅니다. 로그인은 12시간 동안 유지됩니다.</small>`);
+  main.querySelector('.go').onclick = () => {
+    sessionStorage.setItem('to', location.search + location.hash);
+    const u = new URL(API + '/auth/v1/authorize'); Object.entries({ provider: 'google', redirect_to: HERE, hd: 'madup.com', prompt: 'select_account' }).forEach(([k, v]) => u.searchParams.set(k, v)); location.href = u;
+  };
+}
+function home(d) {
+  draw(d.title, `<header><h1>${esc(d.title)}</h1><nav>${d.admin ? '<a href="?admin">누가 봤는지</a>' : ''}<a href="?out">로그아웃</a></nav></header>
+<ul>${d.docs.filter(x => x.pages).map(x => `<li><a href="?${x.id}"><b>${esc(x.name)}</b><span>${esc(x.text)}</span><i>${x.pages}쪽${x.min ? `, 음성 설명 ${x.min}분` : ''}</i></a></li>`).join('')}</ul>
+<small>초안입니다. 회사 밖으로 전달하지 말아 주세요.${d.docs.filter(x => !x.pages).map(x => ` 자료에 나오는 시제품은 <a href="?${x.id}">${esc(x.name)}</a>에서 만져 볼 수 있습니다.`).join('')}</small>`, 'home');
+}
+function log(d) {
+  const t = s => new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(s)), m = new Map();
+  for (const v of d.log) { const k = v.email + '|' + v.deck, o = m.get(k); if (o) { o.n++; if (v.opened < o.first) o.first = v.opened; if (v.last > o.last) o.last = v.last; } else m.set(k, { ...v, n: 1, first: v.opened }); }
+  const who = [...m.values()].sort((a, b) => (a.last < b.last ? 1 : -1)), people = id => new Set(d.log.filter(v => !id || v.deck === id).map(v => v.email)).size, name = id => esc(d.docs.find(x => x.id === id)?.name || id);
+  draw('누가 봤는지', `<header><h1>누가 봤는지</h1><nav><a href="./">자료 목록</a></nav></header><p>모두 ${people()}명이 봤습니다. ${d.docs.filter(x => people(x.id)).map(x => `${name(x.id)} ${people(x.id)}명`).join(', ')}</p>
+<div class="t"><table><thead><tr><th>이름</th><th>이메일</th><th>자료</th><th>처음 본 때</th><th>마지막으로 본 때</th><th class="n">연 횟수</th></tr></thead><tbody>${who.map(v => `<tr><td>${esc(v.name)}</td><td>${esc(v.email)}</td><td>${name(v.deck)}</td><td>${t(v.first)}</td><td>${t(v.last)}</td><td class="n">${v.n}</td></tr>`).join('') || '<tr><td colspan="6">아직 본 사람이 없습니다</td></tr>'}</tbody></table></div>
+<small>시각은 한국 시간입니다. 마지막으로 본 때는 화면을 보고 있는 동안 1분마다 고쳐 적습니다. 최근 3,000번까지 보여 줍니다.</small>`, 'log');
+}
+async function start() {
+  const back = new URLSearchParams(location.hash.slice(1));
+  if (back.has('access_token') || back.has('error')) {
+    const to = sessionStorage.getItem('to') || '', token = back.get('access_token'); history.replaceState(null, '', HERE + (/^(\?(exec|team|research|dial|admin))?(#[\d-]*)?$/.test(to) ? to : ''));
+    if (!token) return login('로그인하지 못했습니다', '다시 한 번 로그인해 주세요.');
+    draw('로그인 확인', '<h1>확인하고 있습니다</h1>');
+    try { store.sid = (await call('login', { token })).sid; } catch (e) { return e === 403 ? login('로그인하지 못했습니다', 'madup.com 구글 계정으로 다시 로그인해 주세요.') : down(); }
+  }
+  const at = location.search.slice(1); if (!store.sid) return login();
+  try {
+    if (at === 'out') { await call('close'); store.sid = ''; history.replaceState(null, '', HERE); return login(); }
+    if (!at) return home(await call('home'));
+    if (at === 'admin') return log(await call('log'));
+    draw('여는 중', '<h1>자료를 여는 중입니다</h1>'); const { html } = await call('open', { deck: at });
+    const ping = `<script>setInterval(()=>{if(!document.hidden)fetch(${JSON.stringify(GATE)},{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({a:'ping',deck:${JSON.stringify(at)},sid:localStorage.getItem('rs')||''})}).catch(()=>{})},60000)<\/script>`;
+    document.open(); document.write(html.replace(/<\/body>(?![\s\S]*<\/body>)/, () => ping + '</body>')); document.close();
+  } catch (e) { if (e === 401) login(); else if (e === 404) draw('열 수 없는 주소', '<h1>열 수 없는 주소입니다</h1><p>받은 링크를 다시 확인해 주세요.</p>'); else down(); }
+}
+const down = () => draw('잠시 열 수 없음', '<h1>잠시 열 수 없습니다</h1><p>인터넷 연결을 확인하고 잠시 뒤 다시 열어 주세요.</p>');
+start();
+})();
+</script></body></html>
