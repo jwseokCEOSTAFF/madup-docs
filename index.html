@@ -23,8 +23,8 @@ async function call(a, more) {
   let r; try { r = await fetch(GATE, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ a, sid: store.sid, ...more }) }); } catch { throw 0; }
   if (r.status === 401) store.sid = ''; if (!r.ok) throw r.status; return r.json();
 }
-function login(title = '매드업 구성원만 볼 수 있습니다', text = '회사 구글 계정으로 로그인해 주세요.') {
-  draw('로그인', `<h1>${title}</h1><p>${text}</p><button class="go">회사 구글 계정으로 로그인</button><small>누가 언제 어떤 자료를 봤는지 기록하고, 관리자 한 명만 봅니다. 로그인은 12시간 동안 유지됩니다.</small>`);
+function login(title = '매드업 구성원만 볼 수 있습니다', text = '') {
+  draw('로그인', `<h1>${title}</h1>${text && `<p>${text}</p>`}<button class="go">회사 구글 계정으로 로그인</button>`);
   main.querySelector('.go').onclick = () => {
     sessionStorage.setItem('to', location.search + location.hash);
     const u = new URL(API + '/auth/v1/authorize'); Object.entries({ provider: 'google', redirect_to: HERE, hd: 'madup.com', prompt: 'select_account' }).forEach(([k, v]) => u.searchParams.set(k, v)); location.href = u;
